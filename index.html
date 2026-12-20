@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprint tracker</title>
+<meta name="claude:search" content="A shared sprint task tracker for a small design team, in Thai. People add tasks, drag them across a five-column kanban board, edit them in a table, see workload per person, close a sprint with carry-over, and export tasks to CSV. Notion-style look: tinted board columns, coloured tags, property rows in a side panel. Similar to a Notion database board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#191919);--ink:light-dark(#37352f,#ffffffcf);--mut:light-dark(#787774,#9b9b9b);--line:light-dark(#e9e9e7,#2f2f2f);--bd:light-dark(#dfdedb,#3e3e3e);
+--card:light-dark(#ffffff,#252525);--hov:light-dark(#f1f1ef,#2c2c2c);--field:light-dark(#efeeec,#2f2f2f);--red:light-dark(#eb5757,#ff7369);
+--btn:#2383e2;--btnink:#ffffff;--ring:light-dark(#2383e2,#529cca);
+--todo:light-dark(#9b9a97,#979a9b);--doing:light-dark(#337ea9,#529cca);--waiting:light-dark(#d9730d,#ffa344);--review:light-dark(#9065b0,#9a6dd7);--done:light-dark(#448361,#4dab9a);
+--gray-b:light-dark(#e3e2e0,#454b4e);--gray-t:light-dark(#32302c,#ffffffcf);--blue-b:light-dark(#d3e5ef,#28456c);--blue-t:light-dark(#183347,#ffffffcf);
+--green-b:light-dark(#dbeddb,#2b593f);--green-t:light-dark(#1c3829,#ffffffcf);--yellow-b:light-dark(#fdecc8,#6b5a1f);--yellow-t:light-dark(#402c1b,#ffffffcf);
+--orange-b:light-dark(#fadec9,#6b3e1c);--orange-t:light-dark(#49290e,#ffffffcf);--red-b:light-dark(#ffe2dd,#6e3630);--red-t:light-dark(#5d1715,#ffffffcf);
+--pink-b:light-dark(#f5e0e9,#5c2b44);--pink-t:light-dark(#4c2337,#ffffffcf);--purple-b:light-dark(#e8deee,#492f64);--purple-t:light-dark(#412454,#ffffffcf);
+--cs:0 0 0 1px light-dark(#0f0f0f1a,#ffffff17),0 2px 4px light-dark(#0f0f0f1a,#00000055);
+--h:32px;--g:clamp(16px,3vw,40px)}
+@media(pointer:coarse){:root{--h:44px}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","SF Pro Text",Helvetica,Arial,"Noto Sans Thai",Thonburi,sans-serif;overflow-x:clip}
+h1,h2,h3,b,strong{font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}[hidden]{display:none!important}
+.b{min-height:var(--h);padding:0 12px;border-radius:6px;font-weight:500;background:transparent;border:1px solid var(--bd);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.b:hover{background:var(--hov)}.b:disabled{opacity:.5;cursor:default}
+.b.p{background:var(--btn);color:var(--btnink);border-color:transparent}.b.p:hover{background:color-mix(in srgb,var(--btn) 88%,#000)}
+.b.d{color:var(--red);border-color:transparent}.b.d:hover{background:color-mix(in srgb,var(--red) 10%,transparent)}
+.f{min-height:var(--h);width:100%;border:1px solid var(--bd);border-radius:6px;background:transparent;padding:4px 10px}
+.f:focus-visible{outline:0;border-color:var(--ring);box-shadow:0 0 0 2px color-mix(in srgb,var(--ring) 30%,transparent)}
+select.f{appearance:none;padding-right:28px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239b9a97' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center}
+select option{background:var(--bg);color:var(--ink)}
+.ro .w{display:none!important}
+@media(max-width:600px){.f{font-size:16px}}
+@supports(appearance:base-select){select.f,select#sprint{appearance:base-select;background-image:none;display:flex;align-items:center;justify-content:space-between;gap:8px}select.f{padding-right:8px}select::picker-icon{color:var(--mut);transition:rotate .15s}select:open::picker-icon{rotate:180deg}
+::picker(select){appearance:base-select;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:4px;margin-top:4px;box-shadow:0 5px 10px #0f0f0f1a,0 15px 40px #0f0f0f33;max-height:min(320px,60dvh)}
+select option{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 8px;border-radius:4px;font-size:14px;font-weight:400}select option:hover,select option:focus-visible{background:var(--hov);outline:0}select option:checked{font-weight:600}select option::checkmark{order:1;margin-left:auto;color:var(--mut)}}
+.tag{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:var(--tb);color:var(--tt);border-radius:4px;padding:0 7px;line-height:22px;font-size:13px;font-weight:500;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.s-todo{--c:var(--todo);--tb:var(--gray-b);--tt:var(--gray-t)}.s-doing{--c:var(--doing);--tb:var(--blue-b);--tt:var(--blue-t)}.s-waiting{--c:var(--waiting);--tb:var(--orange-b);--tt:var(--orange-t)}.s-review{--c:var(--review);--tb:var(--purple-b);--tt:var(--purple-t)}.s-done{--c:var(--done);--tb:var(--green-b);--tt:var(--green-t)}
+.pri.p1{--tb:var(--red-b);--tt:var(--red-t)}.pri.p2{--tb:var(--yellow-b);--tt:var(--yellow-t)}.pri.p3{--tb:var(--gray-b);--tt:var(--gray-t)}
+.c0{--tb:var(--pink-b);--tt:var(--pink-t)}.c1{--tb:var(--blue-b);--tt:var(--blue-t)}.c2{--tb:var(--green-b);--tt:var(--green-t)}.c3{--tb:var(--yellow-b);--tt:var(--yellow-t)}.c4{--tb:var(--orange-b);--tt:var(--orange-t)}.c5{--tb:var(--purple-b);--tt:var(--purple-t)}.c6{--tb:var(--gray-b);--tt:var(--gray-t)}.c7{--tb:var(--red-b);--tt:var(--red-t)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;padding:6px var(--g)}
+header h1{font-size:14px;font-weight:500;color:var(--mut);margin:0 auto 0 0}
+.top{padding:20px var(--g) 4px}
+.pick{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;justify-content:space-between}
+#sprint{field-sizing:content;white-space:nowrap;width:auto;appearance:none;border:0;background:none;color:inherit;font-weight:600;font-size:clamp(24px,3.6vw,34px);line-height:1.3;letter-spacing:-.01em;max-width:100%;padding:2px 34px 2px 8px;margin-left:-8px;border-radius:6px;text-overflow:ellipsis;cursor:pointer;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%239b9a97' stroke-width='2.5'%3E%3Cpath d='M2 2l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center}
+#sprint:hover{background-color:var(--hov)}select#sprint{justify-content:flex-start;gap:10px}#sprint option{white-space:nowrap}.pick>div:first-child{max-width:100%}#goal{margin:2px 0 0;color:var(--mut);max-width:68ch;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.strip{position:relative;margin-top:36px}
+.bar{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:var(--field)}
+.bar i{display:block;background:var(--c);transition:flex-grow .3s}
+.now{position:absolute;top:-6px;height:20px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--bg)}
+.now b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:13px;font-weight:500;line-height:1.5;color:var(--mut);white-space:nowrap;padding-bottom:2px}
+.now.l b{left:0;transform:none}.now.r b{left:auto;right:0;transform:none}
+.leg{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin-top:6px}
+.leg button{min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}.leg button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.leg b{color:var(--ink)}.leg span{margin-left:auto;color:var(--mut);font-size:14px}
+@media(max-width:600px){.acts{width:100%}.acts .b{flex:1 1 auto;padding:0 10px}.leg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 4px;margin-top:10px}.leg button{flex-wrap:wrap;gap:0 5px;font-size:13px;align-content:center}.leg button b{flex-basis:100%;order:-1;font-size:20px;line-height:1.2;text-align:left}.leg span{grid-column:1/-1;margin:6px 0 0}}
+</style>
+<header>
+  <h1>Sprint tracker</h1>
+  <claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share>
+  <button class="b" id="cfg">ทีมและ Project</button>
+</header>
+<section class="top">
+  <div class="pick">
+    <div><select id="sprint" aria-label="เลือก sprint"></select><p id="goal"></p></div>
+    <div class="acts"><button class="b w" id="sEdit">แก้ไข sprint</button><button class="b w" id="sNew">Sprint ใหม่</button><button class="b" id="exp">Export CSV</button></div>
+  </div>
+  <div class="strip" id="strip"><div class="bar" id="bar"></div><div class="now" id="now"><b></b></div></div>
+  <div class="leg" id="leg"></div>
+</section>
+
+<style>
+.tabs{display:flex;align-items:center;gap:8px;padding:0 var(--g);border-bottom:1px solid var(--line);margin-top:8px}
+nav{display:flex;gap:2px}
+nav a{min-height:40px;display:flex;align-items:center;padding:0 10px;color:var(--mut);text-decoration:none;font-weight:500;border-radius:6px 6px 0 0;box-shadow:inset 0 -2px 0 transparent}
+nav a:hover{background:var(--hov)}nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+#add{margin-left:auto}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px var(--g)}
+.tools .f{width:auto;flex:0 1 auto;border-radius:99px;border-color:transparent;color:var(--mut);font-weight:500;font-size:14px;padding:0 12px}
+.tools .f:hover{background-color:var(--hov)}
+.tools #q{flex:1 1 180px;max-width:300px;border-color:var(--bd);color:var(--ink);font-weight:400}
+.tools .ms{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:28px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239b9a97' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center}
+.tools .f.on{background-color:color-mix(in srgb,var(--ring) 13%,transparent);color:var(--ring)}
+#fpop{position:fixed;margin:0;inset:auto;min-width:200px;max-width:calc(100vw - 16px);max-height:min(320px,60dvh);overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:4px;box-shadow:0 5px 10px #0f0f0f1a,0 15px 40px #0f0f0f33}
+#fpop .radio{min-height:32px;padding:0 8px;border-radius:4px;font-size:14px}#fpop .radio:hover{background:var(--hov)}#fpop p{margin:0;padding:8px;color:var(--mut);font-size:14px}
+@media(max-width:600px){.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tools #q{grid-column:1/-1;max-width:none}.tools .f{width:100%;border-color:var(--bd);padding:0 24px 0 10px;background-position:right 8px center}#clear{grid-column:1/-1}}
+#note{margin:4px var(--g) 0;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--hov);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-size:14px}
+#empty{margin:clamp(24px,6vw,64px) auto;padding:clamp(32px,6vw,64px) 20px;max-width:min(720px,calc(100% - 2*var(--g)));text-align:center;border:1px dashed var(--bd);border-radius:8px}
+#empty h2{font-size:20px;line-height:1.3;margin:0 0 6px}#empty p{margin:0 auto 20px;max-width:46ch;color:var(--mut)}#empty div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#empty div:empty{display:none}#empty p:empty{display:none}
+</style>
+<div class="tabs">
+  <nav aria-label="มุมมอง"><a href="#board">บอร์ด</a><a href="#table">ตาราง</a><a href="#summary">สรุป</a></nav>
+  <button class="b p w" id="add">เพิ่มงาน</button>
+</div>
+<div class="tools">
+  <input class="f" id="q" type="search" placeholder="ค้นหางาน" aria-label="ค้นหางาน">
+  <button class="f ms" id="fWho" data-f="who" aria-haspopup="true" aria-label="กรองคน"></button>
+  <button class="f ms" id="fProj" data-f="proj" aria-haspopup="true" aria-label="กรอง Project"></button>
+  <button class="f ms" id="fPri" data-f="pri" aria-haspopup="true" aria-label="กรอง Priority"></button>
+  <button class="b" id="clear" hidden>ล้างตัวกรอง</button>
+</div>
+<div id="note" role="status" hidden><span></span><button class="b" hidden></button></div>
+<section id="empty"><h2>กำลังโหลดงาน</h2><p></p><div></div></section>
+
+<style>
+#board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:4px var(--g) 48px;align-items:start}
+.col{background:color-mix(in srgb,var(--c) 8%,var(--bg));border-radius:8px;padding:8px;min-height:320px;display:flex;flex-direction:column}
+.col.over{box-shadow:inset 0 0 0 2px var(--c)}
+.col h2{font-size:14px;margin:2px 2px 8px;display:flex;align-items:center;gap:8px}.col h2 span{color:var(--mut);font-weight:400;font-size:13px}
+.list{display:grid;gap:8px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:6px;padding:10px 12px;box-shadow:var(--cs)}
+.card:hover{background:var(--hov)}.card.drag{opacity:.35}
+.card strong{display:block;font-weight:600;line-height:1.4;overflow-wrap:anywhere;margin-bottom:6px}
+.card .nt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.45;color:var(--mut);overflow-wrap:anywhere;white-space:pre-line;margin:-2px 0 8px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px;color:var(--mut)}
+.meta .av{margin-left:auto}.late{color:var(--red);font-weight:500}
+.av{width:26px;height:26px;border-radius:50%;background:var(--field);color:var(--ink);font-size:12px;font-weight:500;display:inline-grid;place-items:center;flex:none;line-height:1}
+.av.no{background:none;border:1.5px dashed var(--mut)}
+.q{margin-top:6px}.q input{background:transparent;border-color:transparent}.q input:hover,.q input:focus{background:var(--card);border-color:var(--bd)}.q input::placeholder{color:var(--mut)}
+@media(max-width:1020px){#board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--g)}.col{flex:0 0 min(290px,82vw);scroll-snap-align:start}}
+</style>
+<main>
+<section id="board" aria-label="บอร์ด" tabindex="-1" hidden></section>
+
+<style>
+#table{padding:4px var(--g) 48px}
+.tw{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line);white-space:nowrap;padding:0 0 0 8px}th button{min-height:36px;font-weight:500;padding-right:8px}
+th+th,td+td{border-left:1px solid var(--line)}
+td{border-bottom:1px solid var(--line);padding:2px 4px;vertical-align:middle}td:first-child{padding-left:8px}
+tbody tr:hover{background:color-mix(in srgb,var(--hov) 60%,transparent)}
+td .t{min-height:36px;text-align:left;font-weight:600;overflow-wrap:anywhere;line-height:1.4}td .t:hover{text-decoration:underline}
+td .f{border-color:transparent;background-color:transparent;padding-left:6px;padding-right:24px;font-size:14px}td .f:hover{background-color:var(--hov)}td input.f{padding-right:4px}
+td .st{display:inline-flex;width:auto;max-width:100%;background-color:var(--tb);color:var(--tt);border-radius:4px;font-weight:500}td .st:hover{background-color:var(--tb);filter:brightness(.97)}
+@media(pointer:fine){td .st{min-height:26px;padding-top:0;padding-bottom:0}}
+th:nth-child(1){width:30%}th:nth-child(5){width:84px}th:nth-child(6){width:84px}
+@media(max-width:820px){.tw{border-top:0}#table thead{display:none}#table tbody{display:grid;gap:10px;padding-top:8px}#table tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;background:var(--card);border-radius:6px;padding:12px;box-shadow:var(--cs)}
+#table td,#table td:first-child,#table td+td{border:0;padding:0}#table td:first-child{grid-column:1/-1}td .f{border-color:var(--bd)}td .st{display:flex;width:100%}#table td::before{content:attr(data-l);font-size:13px;color:var(--mut)}#table td:first-child::before{content:none}}
+#summary{padding:4px var(--g) 56px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:8px;padding:20px}
+#summary h2{font-size:16px;line-height:1.3;margin:0 0 14px}
+.ppl{display:grid;gap:14px}.ppl>button{display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px;align-items:center;text-align:left;width:100%}
+.ppl .av{width:36px;height:36px;font-size:14px}.ppl .nm{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}.ppl .nm span{color:var(--mut);font-size:14px}
+.tr{height:8px;border-radius:99px;background:var(--field);overflow:hidden}.tr>div{height:100%;display:flex;gap:2px;border-radius:99px;overflow:hidden}.tr i{background:var(--c)}
+.att{display:grid;margin-top:28px}.att h2{margin-bottom:6px}.att .row{display:flex;gap:12px;justify-content:space-between;text-align:left;padding:10px 0;border-top:1px solid var(--line);min-height:44px;width:100%}.att .row span:last-child{flex:none;font-size:13px;font-weight:500}
+#upd{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hov);border-radius:6px;padding:16px;margin:0 0 12px;font:inherit;font-size:14px}
+@media(max-width:820px){#summary{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="table" hidden><div class="tw"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section id="summary" hidden>
+  <div class="panel"><h2>ภาระงานรายคน</h2><div class="ppl" id="ppl"></div><div class="att"><h2>ต้องตามต่อ</h2><div id="att"></div></div></div>
+  <div class="panel"><h2>Sprint Update</h2><pre id="upd"></pre><button class="b p" id="cpy">คัดลอกข้อความ</button></div>
+</section>
+</main>
+
+<style>
+dialog{border:1px solid var(--line);padding:0;background:var(--bg);color:var(--ink);border-radius:8px;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 5px 10px #0f0f0f1a,0 15px 40px #0f0f0f33}
+dialog::backdrop{background:#0f0f0f66}
+dialog form,dialog .in{padding:20px;display:grid;gap:14px}
+dialog h2{margin:0;font-size:18px;line-height:1.3}
+label{display:grid;gap:6px;font-size:14px;font-weight:500;align-content:start}label .f{font-size:15px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.end{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.end .d{margin-right:auto}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#task{margin:0 0 0 auto;height:100dvh;max-height:100dvh;border-radius:0;border-width:0 0 0 1px;width:min(560px,100vw)}
+#task .in{padding:16px 24px 24px;gap:10px}
+#task .two{grid-template-columns:1fr;gap:2px}
+#task label{align-items:center;gap:8px;font-weight:400;color:var(--mut);font-size:14px}
+#task label:has(textarea){grid-template-columns:1fr;gap:4px}
+#task label .f{border-color:transparent;background-color:transparent;color:var(--ink);font-size:14px}
+#task label .f:hover{background-color:var(--hov)}#task label .f:focus-visible{background-color:var(--card);border-color:var(--ring)}
+#task label:has(textarea) .f{border-color:var(--line)}
+.pn{display:flex;align-items:center;gap:8px;white-space:nowrap}.pn svg{flex:none;opacity:.8}
+.pv{position:relative;display:flex;align-items:center;min-height:var(--h);border-radius:6px;padding:0 6px;min-width:0}.pv:not(.ro1):hover{background:var(--hov)}
+.pv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pv:has(select:focus-visible){outline:2px solid var(--ring)}
+.bv{display:flex;gap:6px;flex-wrap:wrap;min-width:0;pointer-events:none}.bv .em{color:var(--mut);font-size:14px}.bv .tag{font-size:14px;line-height:24px}.tag .av{width:18px;height:18px;font-size:10px;background:#0000001a}
+#task .pv input.f,#task .pv input.f:hover{padding-left:0;background:transparent;border-color:transparent!important}
+#task label{grid-template-columns:150px minmax(0,1fr)}
+@media(max-width:600px){#task label{grid-template-columns:132px minmax(0,1fr)}}
+#tTitle{font-size:28px;font-weight:600;line-height:1.3;resize:none;border-color:transparent;padding:4px 8px;margin-left:-8px;field-sizing:content;min-height:48px;letter-spacing:-.01em}
+#tTitle:hover{background-color:var(--hov)}
+#tNote{min-height:130px;resize:vertical;line-height:1.55}
+#tInfo{font-size:14px;color:var(--mut);margin:0}
+@media(max-width:600px){#task{margin:auto 0 0;width:100vw;max-width:100vw;height:auto;max-height:92dvh;border-radius:8px 8px 0 0;border-width:1px 0 0}#task label .f{border-color:var(--line)}}
+.radio{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:400}.radio input{width:18px;height:18px;accent-color:var(--btn)}.radio span{margin-left:auto;color:var(--mut)}
+.man{display:flex;gap:8px}.man .f{flex:1}.mans{display:grid;gap:8px}
+#err{color:var(--red);margin:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px 6px 16px;min-height:48px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);width:max-content;margin:0;inset-block-start:auto;box-shadow:0 5px 10px #0f0f0f1a,0 15px 40px #0f0f0f33;font-size:14px}
+#toast:not(:popover-open){display:none}#toast button{min-height:40px;padding:0 12px;font-weight:600;color:var(--ring)}
+</style>
+<dialog id="task" aria-label="รายละเอียดงาน"><div class="in">
+  <div class="hd"><p id="tInfo"></p><button class="b" data-close>ปิด</button></div>
+  <textarea class="f" id="tTitle" data-k="title" rows="1" aria-label="ชื่องาน" placeholder="ชื่องาน"></textarea>
+  <div class="two"><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Status</span><span class="pv"><span class=bv id=bv-status></span><select class="f" id="tStatus" data-k="status"></select></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="6" r="2.5"/><path d="M3 13.5c.8-2.4 2.8-3.5 5-3.5s4.2 1.1 5 3.5"/></svg>ผู้รับผิดชอบ</span><span class="pv"><span class=bv id=bv-who></span><select class="f" id="tWho" data-k="who"></select></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14V2.5M4 3h8l-1.8 2.8L12 8.5H4"/></svg>Priority</span><span class="pv"><span class=bv id=bv-pri></span><select class="f" id="tPri" data-k="pri"><option value="">ไม่ระบุ</option><option>P1</option><option>P2</option><option>P3</option></select></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5L5 13.5M11 2.5l-1 11M2.5 6h11M2.5 10h11"/></svg>Story points</span><span class="pv"><input class="f" id="tPts" data-k="pts" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="ว่าง"></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="11" height="3" rx="1"/><path d="M3.5 6v6.5h9V6M6.5 9h3"/></svg>Project</span><span class="pv"><span class=bv id=bv-proj></span><select class="f" id="tProj" data-k="proj"></select></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 0 1 8.6-3.4L13 6M13 2.5V6H9.5M13 8a5 5 0 0 1-8.6 3.4L3 10M3 13.5V10h3.5"/></svg>Sprint</span><span class="pv"><span class=bv id=bv-sprint></span><select class="f" id="tSprint" data-k="sprint"></select></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>Deliver date</span><span class="pv"><input class="f" id="tDue" data-k="due" type="date"></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.5"/></svg>Deliver status</span><span class="pv ro1"><span class=bv id=bv-ds></span></span></label><label><span class="pn"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2L8 3.8M9 7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2L8 12.2"/></svg>ลิงก์</span><span class="pv"><input class="f" id="tLink" data-k="link" type="url" placeholder="Figma, Notion, Jira (https://)"></span></label></div>
+  <a id="tGo" target="_blank" rel="noopener noreferrer" style="color:var(--ring);font-weight:500">เปิดลิงก์</a>
+  <label>รายละเอียด<textarea class="f" id="tNote" data-k="note"></textarea></label>
+  <div class="end w"><button class="b d" id="tDel">ลบงาน</button><button class="b" id="tDup">ทำสำเนา</button></div>
+</div></dialog>
+
+<dialog id="spr"><form id="sForm" novalidate>
+  <h2 id="sHead"></h2>
+  <label>ชื่อ sprint<input class="f" id="sName" maxlength="80"></label>
+  <label>เป้าหมายของ sprint<input class="f" id="sGoal" maxlength="240"></label>
+  <div class="two"><label>เริ่ม<input class="f" id="sFrom" type="date"></label><label>จบ<input class="f" id="sTo" type="date"></label></div>
+  <p id="err" role="alert" hidden></p>
+  <div id="sMove" class="end"><label style="flex:1">ย้ายงานที่ยังไม่เสร็จไปที่<select class="f" id="sDest"></select></label><button class="b" type="button" id="sGo" style="align-self:end">ย้าย</button></div>
+  <div class="end"><button class="b d" type="button" id="sDel">ลบ sprint</button><button class="b" type="button" data-close>ยกเลิก</button><button class="b p">บันทึก</button></div>
+</form></dialog>
+
+<dialog id="np"><form id="npForm" novalidate>
+  <h2 id="npHead"></h2>
+  <label>ชื่อ<input class="f" id="npName" maxlength="60" autocomplete="off"></label>
+  <div class="end" style="justify-content:flex-end"><button class="b" type="button" data-close>ยกเลิก</button><button class="b p">เพิ่ม</button></div>
+</form></dialog>
+
+<dialog id="csv"><div class="in">
+  <h2>Export CSV</h2>
+  <div id="scopes"></div>
+  <p style="margin:0;font-size:14px;color:var(--mut)">เปิดใน Excel แล้วภาษาไทยไม่เพี้ยน และ import เข้า Notion หรือ Google Sheets ได้</p>
+  <div class="end" style="justify-content:flex-end"><button class="b" data-close>ยกเลิก</button><button class="b" id="cCopy">คัดลอก</button><button class="b p" id="cSave">ดาวน์โหลด</button></div>
+</div></dialog>
+
+<dialog id="set"><div class="in">
+  <div class="hd"><h2>ทีมและ Project</h2><button class="b" data-close>ปิด</button></div>
+  <strong>คนในทีม</strong><div class="mans" id="mMem"></div><form class="man w" data-add="members" style="padding:0;display:flex"><input class="f" id="nMem" maxlength="60" placeholder="ชื่อคนใหม่" aria-label="ชื่อคนใหม่"><button class="b p">เพิ่ม</button></form>
+  <strong>Project</strong><div class="mans" id="mProj"></div><form class="man w" data-add="projects" style="padding:0;display:flex"><input class="f" id="nProj" maxlength="60" placeholder="ชื่อ Project ใหม่" aria-label="ชื่อ Project ใหม่"><button class="b p">เพิ่ม</button></form>
+</div></dialog>
+<div id="fpop" popover="manual"></div>
+<div id="toast" popover="manual" role="status"><span></span><button hidden></button></div>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="backend.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST=[['todo','To do'],['doing','Doing'],['waiting','Waiting'],['review','Review'],['done','Done']],SN=Object.fromEntries(ST);
+const COLS=['sprints','members','projects'],NEW='__new';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pc=s=>'c'+(([...String(s)].reduce((h,c)=>(h*31+c.codePointAt(0))|0,7)>>>0)%8);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date()),pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const plus=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const th=s=>s?pd(s).toLocaleDateString('th-TH-u-ca-gregory',{day:'numeric',month:'short',year:'numeric'}):'';
+const workdays=(a,b)=>{let n=0;for(let d=pd(a),e=pd(b);d<=e&&n<400;d.setDate(d.getDate()+1))if(d.getDay()%6)n++;return n};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('st.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st.'+k,JSON.stringify(v))}catch{}}};
+
+/* ---------- data: small collections are live; tasks load one sprint at a time ---------- */
+let db=null,dl=null,ro=false,ready=false,failed='',stale=false,live=new Map(),tReady=false;
+const raw={sprints:new Map(),members:new Map(),projects:new Map()},seen=new Set(),next=new Map(),fly=new Map();
+let D={};
+function derive(){for(const c of['tasks',...COLS]){const m=new Map(c==='tasks'?live:raw[c]);for(const q of[fly,next])for(const[k,e]of q){if(e.c!==c)continue;if(e.del)m.delete(e.id);else if(e.create||m.has(e.id))m.set(e.id,{...(e.create?{}:m.get(e.id)),...e.patch})}D[c]=m}}
+function save(c,id,patch,create){const k=c+'/'+id,o=next.get(k);if(o&&!o.del)Object.assign(o.patch,patch);else next.set(k,{c,id,patch:{...patch},create:!!create||!!o?.del});push(k);render()}
+function drop(c,id){next.set(c+'/'+id,{c,id,del:true});push(c+'/'+id);render()}
+async function push(k){
+  if(fly.has(k)||!next.has(k)||!db)return;const e=next.get(k);next.delete(k);fly.set(k,e);const ref=db.doc(k);
+  const go=()=>e.del?ref.delete():e.create?ref.set(e.patch):ref.update(e.patch);
+  try{try{await go()}catch(x){if(x?.code!=='unavailable')throw x;await new Promise(r=>setTimeout(r,600+Math.random()*600));await go()}
+    const M=e.c==='tasks'?live:raw[e.c];if(e.del)M.delete(e.id);else if(e.create||M.has(e.id))M.set(e.id,{...(e.create?{}:M.get(e.id)),...e.patch});
+  }catch(x){toast(x?.code==='invalid_argument'?'บันทึกไม่ได้: งานนี้ถูกลบไปแล้ว หรือคุณมีสิทธิ์ดูอย่างเดียว':x?.code==='quota_exceeded'?'พื้นที่เก็บข้อมูลเต็ม export CSV เก็บไว้ แล้วลบ sprint เก่า':'บันทึกไม่สำเร็จ ลองแก้อีกครั้ง')}
+  fly.delete(k);render();push(k)}
+let wScope=null,unw=()=>{},gen=0;
+async function loadAll(){const m=new Map();for(const id of[...[...D.sprints.keys()],'backlog'])(await db.collection('tasks').where('sprint','==',id).limit(1000).get()).docs.forEach(d=>m.set(d.id,d.data()));return m}
+function watch(scope){
+  if(scope===wScope||!db)return false;wScope=scope;unw();unw=()=>{};live=new Map();tReady=false;const g=++gen,bad=()=>{if(g===gen){tReady=true;stale=true;render()}};
+  setTimeout(()=>{if(g!==gen)return;
+    if(scope==='all')loadAll().then(m=>{if(g===gen){live=m;tReady=true;render()}},bad);
+    else unw=db.collection('tasks').where('sprint','==',scope).limit(1000).onSnapshot(q=>{if(g===gen){live=new Map(q.docs.map(d=>[d.id,d.data()]));tReady=true;render()}},bad)});
+  return true}
+
+/* ---------- view state ---------- */
+const V=Object.assign({sprint:null,q:'',who:'',proj:'',pri:'',sort:'ord',dir:1},ls.get('view',{}));V.q='';for(const k of['who','proj','pri'])V[k]=Array.isArray(V[k])?V[k]:V[k]?[V[k]]:[];
+let open=null,sprintEdit=null,npCtx=null;
+const keep=()=>ls.set('view',V);
+const view=()=>['table','summary'].includes(location.hash.slice(1))?location.hash.slice(1):'board';
+const list=c=>[...D[c]].map(([id,o])=>({id,...o}));
+const sprints=()=>list('sprints').sort((a,b)=>String(b.from).localeCompare(String(a.from)));
+const liveList=c=>list(c).filter(x=>!x.hidden).sort((a,b)=>(a.ord||0)-(b.ord||0));
+const name=(c,id)=>D[c].get(id)?.name||'';
+const stOf=t=>SN[t.status]?t.status:'todo';
+const late=t=>t.due&&t.due<today()&&t.status!=='done';
+const pts=t=>Number(t.pts)||0;
+const av=id=>name('members',id)?`<span class="av" title="${esc(name('members',id))}">${esc([...name('members',id)].slice(0,2).join(''))}</span>`:'<span class="av no" title="ยังไม่มีผู้รับผิดชอบ"></span>';
+function current(){if(V.sprint==='all'||V.sprint==='backlog'||D.sprints.has(V.sprint))return V.sprint;const s=sprints(),n=today();return(s.find(x=>x.from<=n&&n<=x.to)||s[0])?.id||'backlog'}
+const inScope=(t,s)=>s==='all'||(s==='backlog'?!D.sprints.has(t.sprint):t.sprint===s);
+const scoped=()=>{const s=current();return list('tasks').filter(t=>inScope(t,s))};
+const match=t=>(!V.who.length||V.who.some(w=>w==='-'?!name('members',t.who):t.who===w))&&(!V.proj.length||V.proj.includes(t.proj))&&(!V.pri.length||V.pri.includes(t.pri))&&(!V.q||[t.title,t.note,name('members',t.who),name('projects',t.proj)].join(' ').toLowerCase().includes(V.q.toLowerCase()));
+const byOrd=(a,b)=>(a.ord||0)-(b.ord||0)||(a.id<b.id?-1:1);
+const label=s=>s==='all'?'ทุก sprint':s==='backlog'?'Backlog':name('sprints',s);
+
+/* ---------- keyed lists: untouched rows stay, a field in use is never rebuilt ---------- */
+function patch(box,items,html){const old=new Map([...box.children].map(e=>[e.dataset.id,e]));let at=box.firstElementChild;
+  for(const it of items){let e=old.get(it.id);const h=html(it);old.delete(it.id);const a=document.activeElement,busy=e&&e.contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName);
+    if(!e||(e._h!==h&&!busy)){const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;n._h=h;n.dataset.id=it.id;if(e){const f=e.contains(a);if(at===e)at=n;e.replaceWith(n);if(f)(n.matches('button')?n:n.querySelector('button'))?.focus()}e=n}
+    if(e===at)at=at.nextElementSibling;else box.insertBefore(e,at)}
+  old.forEach(e=>e.remove())}
+const opts=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}"${k===(v||'')?' selected':''}>${esc(l)}</option>`).join('');
+const choices=(c,v,none)=>{const a=liveList(c).map(x=>[x.id,x.name]);if(v&&D[c].has(v)&&!a.some(x=>x[0]===v))a.push([v,name(c,v)]);return[['',none],...a]};
+const addable=(c,v,none)=>[...choices(c,v,none),[NEW,c==='members'?'+ เพิ่มคนใหม่…':'+ เพิ่ม Project ใหม่…']];
+const sprintOpts=()=>[['backlog','Backlog'],...sprints().map(s=>[s.id,s.name])];
+function fill(el,arr,v){const h=opts(arr,'');if(el._h!==h&&el!==document.activeElement){el.innerHTML=h;el._h=h}if(el!==document.activeElement)el.value=arr.some(x=>x[0]===(v||''))?v||'':''}
+
+/* ---------- render ---------- */
+$('board').innerHTML=ST.map(([k,l])=>`<div class="col" data-s="${k}" style="--c:var(--${k})"><h2><em class="tag s-${k}"><i class="dot"></i>${l}</em><span></span></h2><div class="list"></div><form class="q w"><input class="f" id="q-${k}" maxlength="300" placeholder="เพิ่มงาน แล้วกด Enter" aria-label="เพิ่มงานใน ${l}" enterkeyhint="done"></form></div>`).join('');
+const HEAD=[['title','งาน'],['status','Status'],['who','ผู้รับผิดชอบ'],['proj','Project'],['pri','Priority'],['pts','Points'],['due','Deliver date']];
+const card=t=>`<button class="card" draggable="${!ro}" data-open="${esc(t.id)}"><strong>${esc(t.title||'ไม่มีชื่อ')}</strong>${t.note?`<span class="nt">${esc(t.note)}</span>`:''}<span class="meta">${name('projects',t.proj)?`<em class="tag ${pc(t.proj)}">${esc(name('projects',t.proj))}</em>`:''}${t.pri?`<em class="tag pri ${esc(String(t.pri).toLowerCase())}">${esc(t.pri)}</em>`:''}${t.due?`<span class="${late(t)?'late':''}">${late(t)?'เลยกำหนด ':''}${esc(th(t.due))}</span>`:''}${pts(t)?`<span>${pts(t)} pt</span>`:''}${av(t.who)}</span></button>`;
+const dis=()=>ro?' disabled':'';
+const row=t=>{const s=stOf(t),sel=(k,a)=>`<select class="f${k==='status'?' st':''}" data-k="${k}" aria-label="${k}"${dis()}>${opts(a,k==='status'?s:t[k])}</select>`;
+  return`<tr class="s-${s}"><td><button class="t" data-open="${esc(t.id)}">${esc(t.title||'ไม่มีชื่อ')}</button></td><td data-l="Status">${sel('status',ST)}</td><td data-l="ผู้รับผิดชอบ">${sel('who',addable('members',t.who,'ยังไม่มี'))}</td><td data-l="Project">${sel('proj',addable('projects',t.proj,'ไม่ระบุ'))}</td><td data-l="Priority">${sel('pri',[['','–'],['P1','P1'],['P2','P2'],['P3','P3']])}</td><td data-l="Points"><input class="f" type="number" min="0" max="100" step="any" data-k="pts" aria-label="Points" value="${esc(t.pts??'')}"${dis()}></td><td data-l="Deliver date"><input class="f${late(t)?' late':''}" type="date" data-k="due" aria-label="Deliver date" value="${esc(t.due||'')}"${dis()}></td></tr>`};
+const seg=(ts,w)=>[...ST].reverse().map(([k])=>[k,ts.filter(t=>stOf(t)===k).reduce((n,t)=>n+w(t),0)]).filter(x=>x[1]).map(([k,n])=>`<i style="--c:var(--${k});flex:${n} 1 0" title="${SN[k]}"></i>`).join('');
+function sorted(ts){const k=V.sort,val=t=>k==='status'?ST.findIndex(s=>s[0]===stOf(t)):k==='who'?name('members',t.who):k==='proj'?name('projects',t.proj):k==='pts'?pts(t):k==='ord'?0:t[k]||'';
+  return ts.sort((a,b)=>{const x=val(a),y=val(b);if(x===y)return byOrd(a,b);if(x==='')return 1;if(y==='')return-1;return(typeof x==='number'?x-y:String(x).localeCompare(String(y),'th'))*V.dir})}
+function updateText(){const s=current(),ts=scoped().filter(match).sort(byOrd),ln=(t,x)=>`- ${t.title||'ไม่มีชื่อ'}${name('projects',t.proj)?` (${name('projects',t.proj)})`:''}${name('members',t.who)?` — ${name('members',t.who)}`:''}${x?` · ${x}`:''}`;
+  const sec=(h,a,f)=>h+'\n'+(a.length?a.map(f).join('\n'):'- ไม่มี');const g=(...k)=>ts.filter(t=>k.includes(stOf(t)));
+  return[label(s),sec('Completed ✅',g('done'),t=>ln(t,t.doneAt?'เสร็จ '+th(t.doneAt):'')),sec('In Progress 🔵',g('doing','review','waiting'),t=>ln(t,[stOf(t)==='doing'?'':SN[stOf(t)],t.due?'กำหนด '+th(t.due):''].filter(Boolean).join(' · '))),sec('[Next → Sprint]',g('todo'),t=>ln(t,t.due?'กำหนด '+th(t.due):''))].join('\n\n')}
+
+function render(){
+  derive();if(ready&&watch(current()))derive();document.body.classList.toggle('ro',ro);
+  const s=current(),sp=D.sprints.get(s),all=scoped(),ts=all.filter(match),v=view(),has=D.tasks.size||D.sprints.size;
+  fill($('sprint'),[...sprints().map(x=>[x.id,x.name]),['backlog','Backlog'],['all','ทุก sprint']],s);
+  $('goal').textContent=sp?[`${th(sp.from)} – ${th(sp.to)}`,sp.goal].filter(Boolean).join(' · '):s==='backlog'?'งานที่ยังไม่เข้า sprint':'รวมทุก sprint และ Backlog · โหลดครั้งเดียว ไม่อัปเดตสดเมื่อคนอื่นแก้';
+  $('sEdit').hidden=!sp;
+  const total=all.reduce((n,t)=>n+pts(t),0),w=total?pts:()=>1,done=all.filter(t=>stOf(t)==='done').reduce((n,t)=>n+w(t),0),sum=total||all.length;
+  $('strip').hidden=$('leg').hidden=!ready||!has;$('bar').innerHTML=seg(all,w);
+  const now=$('now'),n=today();now.hidden=!(sp&&sp.from<=n&&n<=sp.to);let gone='';
+  if(!now.hidden){const a=workdays(sp.from,n),b=workdays(sp.from,sp.to)||1,p=a/b*100,left=workdays(n,sp.to);now.style.left=p+'%';gone=` · ใช้เวลาไปแล้ว ${Math.round(p)}%`;now.className='now'+(p<15?' l':p>85?' r':'');now.firstChild.textContent=`วันนี้ เหลือ ${left} วันทำการ`}
+  $('leg').innerHTML=ST.map(([k,l])=>`<button data-jump="${k}" style="--c:var(--${k})">${l} <b>${all.filter(t=>stOf(t)===k).length}</b></button>`).join('')+`<span>${!tReady?'กำลังโหลดงาน…':sum?`เสร็จ ${done} จาก ${sum} ${total?'points':'งาน'} (${Math.round(done/sum*100)}%)${gone}`:'ยังไม่มีงาน'}</span>`;
+  for(const k in FD){const[id,l,o]=FD[k],sel=V[k],b=$(id),one=sel.length===1&&o().find(x=>x[0]===sel[0]);b.textContent=one?one[1]:sel.length?`${l} · ${sel.length}`:l;b.classList.toggle('on',!!sel.length)}
+  $('clear').hidden=!(V.q||V.who.length||V.proj.length||V.pri.length);
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  for(const k of['board','table','summary'])$(k).hidden=!ready||!has||k!==v;
+  $('empty').hidden=ready&&!!has;
+  const[h,p,b]=failed?['เปิดข้อมูลไม่ได้',failed,'']:!ready?['กำลังโหลดงาน','','']:['เริ่ม sprint แรก',ro?'ยังไม่มีข้อมูล รอหัวหน้าทีมสร้าง sprint':'สร้าง sprint แล้วเพิ่มงานได้ทันที หรือลองเล่นกับงานตัวอย่างก่อน แล้วลบทิ้งในคลิกเดียว',ro?'':'<button class="b p" data-new>สร้าง sprint</button><button class="b" data-demo>ลองกับงานตัวอย่าง</button>'];
+  const eh=h+p+b;if($('empty')._h!==eh){$('empty')._h=eh;$('empty').children[0].textContent=h;$('empty').children[1].textContent=p;$('empty').children[2].innerHTML=b}
+  const smp=[...D.tasks.values(),...D.sprints.values()].some(x=>x.sample),nt=$('note');nt.hidden=!(stale||smp||ro&&ready);
+  nt.children[0].textContent=stale?'ยังเชื่อมต่อข้อมูลล่าสุดไม่ได้ ข้อมูลที่เห็นอาจเก่า':ro?'คุณมีสิทธิ์ดูอย่างเดียว ขอสิทธิ์แก้ไขจากผู้ดูแล':'งานใน sprint ตัวอย่างเป็นข้อมูลสมมติ';
+  nt.children[1].hidden=stale||ro||!smp;nt.children[1].textContent='ลบข้อมูลตัวอย่าง';
+  if(ready&&has){
+    if(v==='board')for(const[k]of ST){const c=document.querySelector(`.col[data-s=${k}]`),a=ts.filter(t=>stOf(t)===k).sort(byOrd),pt=a.reduce((n,t)=>n+pts(t),0);c.querySelector('h2 span').textContent=a.length+(pt?` · ${pt} pt`:'');patch(c.querySelector('.list'),a,card)}
+    if(v==='table'){$('heads').innerHTML=HEAD.map(([k,l])=>`<th aria-sort="${V.sort===k?V.dir>0?'ascending':'descending':'none'}"><button data-sort="${k}">${l}${V.sort===k?V.dir>0?' ↑':' ↓':''}</button></th>`).join('');patch($('rows'),sorted(ts),row)}
+    if(v==='summary'){
+      const ppl=[...liveList('members').map(m=>m.id),''].map(id=>({id:id||'-',ts:all.filter(t=>id?t.who===id:!liveList('members').some(m=>m.id===t.who))})).filter(x=>x.id!=='-'||x.ts.length),mx=Math.max(1,...ppl.map(x=>x.ts.reduce((n,t)=>n+w(t),0)));
+      patch($('ppl'),ppl,x=>{const l=x.ts.reduce((n,t)=>n+w(t),0),rest=x.ts.filter(t=>stOf(t)!=='done').reduce((n,t)=>n+w(t),0);return`<button data-who="${esc(x.id)}">${av(x.id)}<span><span class="nm"><b>${x.id==='-'?'ยังไม่มีคนรับ':esc(name('members',x.id))}</b><span>${x.ts.length} งาน · เหลือ ${rest} จาก ${l} ${total?'pt':'งาน'}</span></span><span class="tr" style="display:block"><div style="width:${l/mx*100}%">${seg(x.ts,w)}</div></span></span></button>`});
+      const why=t=>late(t)?['เลยกำหนด '+th(t.due),'late']:stOf(t)==='waiting'?['Waiting','']:t.pri==='P1'&&!name('members',t.who)?['P1 ไม่มีคนรับ','late']:null,at=all.filter(t=>stOf(t)!=='done'&&why(t)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+      patch($('att'),at,t=>`<button class="row" data-open="${esc(t.id)}"><span>${esc(t.title||'ไม่มีชื่อ')}</span><span class="${why(t)[1]}">${esc(why(t)[0])}</span></button>`);if(!at.length)$('att').textContent='ไม่มีงานเลยกำหนดหรือค้างรอ';else[...$('att').childNodes].forEach(x=>x.nodeType===3&&x.remove());
+      $('upd').textContent=updateText()}
+  }
+  if(open)drawTask();if($('set').open)drawSet()}
+
+/* ---------- task drawer ---------- */
+function drawTask(){const t=D.tasks.get(open);if(!t){$('task').close();return}
+  fill($('tStatus'),ST,stOf(t));fill($('tWho'),addable('members',t.who,'ยังไม่มี'),t.who);fill($('tProj'),addable('projects',t.proj,'ไม่ระบุ'),t.proj);fill($('tSprint'),sprintOpts(),D.sprints.has(t.sprint)?t.sprint:'backlog');
+  for(const i of['tTitle','tPri','tPts','tDue','tLink','tNote']){const e=$(i);if(e!==document.activeElement&&!timers.has(e.dataset.k))e.value=t[e.dataset.k]??''}
+  $('task').querySelectorAll('[data-k]').forEach(e=>e.disabled=ro);
+  badges(t);
+  const ok=/^https:\/\//i.test(t.link||'');$('tGo').hidden=!ok;if(ok)$('tGo').href=t.link;
+  $('tInfo').textContent=t.doneAt&&t.status==='done'?'เสร็จเมื่อ '+th(t.doneAt):t.created?'สร้างเมื่อ '+th(t.created):''}
+
+function badges(t){const em='<span class="em">ว่าง</span>',s=stOf(t),w=name('members',t.who),pj=name('projects',t.proj),sp=D.sprints.get(t.sprint),n=today();
+  const ds=!t.due?null:s==='done'?(t.doneAt&&t.doneAt>t.due?['Late','c7']:['On time','c1']):t.due<n?['Late','c7']:['In progress','c6'];
+  const B={status:`<em class="tag s-${s}"><i class="dot"></i>${SN[s]}</em>`,who:w?`<em class="tag c2">${av(t.who)}${esc(w)}</em>`:em,pri:t.pri?`<em class="tag pri ${esc(String(t.pri).toLowerCase())}">${esc(t.pri)}</em>`:em,proj:pj?`<em class="tag ${pc(t.proj)}">${esc(pj)}</em>`:em,sprint:`<em class="tag c6">${esc(sp?sp.name:'Backlog')}</em>`,pts:'',due:'',link:'',ds:ds?`<em class="tag ${ds[1]}">${ds[0]}</em>`:em};
+  for(const k in B){const e=$('bv-'+k);if(e&&e._h!==B[k]){e._h=B[k];e.innerHTML=B[k]}}}
+function openTask(id){if(!D.tasks.has(id))return;open=id;drawTask();if(!$('task').open)$('task').showModal()}
+const timers=new Map();
+function setField(id,k,v){const p={};if(k==='pts')v=v===''||!isFinite(v)?null:Math.max(0,Number(v));p[k]=v===''?null:v;
+  if(k==='status'){p.doneAt=v==='done'?today():null;if(view()==='board')p.ord=Date.now()}
+  const t=D.tasks.get(id);if(!t||(t[k]??null)===p[k])return;save('tasks',id,p)}
+function flush(k){const t=timers.get(k);if(t){clearTimeout(t.h);timers.delete(k);t.f()}}
+const flushAll=()=>[...timers.keys()].forEach(flush);
+$('task').addEventListener('input',e=>{const el=e.target,k=el.dataset.k,id=open;if(!k||el.tagName==='SELECT')return;clearTimeout(timers.get(k)?.h);const f=()=>setField(id,k,el.value.trim());timers.set(k,{f,h:setTimeout(()=>flush(k),700)})});
+$('task').addEventListener('change',e=>{const el=e.target,k=el.dataset.k;if(!k)return;
+  if(el.value===NEW){el.value=D.tasks.get(open)?.[k]||'';askNew(k==='who'?'members':'projects',open,k);return}
+  if(timers.has(k))flush(k);else setField(open,k,el.value.trim());
+  if(k==='sprint'&&current()!=='all'&&el.value!==current()){toast('ย้ายงานไป '+label(el.value)+' แล้ว');$('task').close()}});
+$('task').addEventListener('close',()=>{flushAll();const t=D.tasks.get(open),id=open;open=null;if(t&&!t.title&&!t.note&&!t.link)drop('tasks',id)});
+addEventListener('pagehide',flushAll);
+function newTask(o){const id=uid(),s=current();save('tasks',id,{title:'',status:'todo',who:V.who.length===1&&V.who[0]!=='-'?V.who[0]:null,proj:V.proj.length===1?V.proj[0]:null,pri:V.pri.length===1?V.pri[0]:null,pts:null,due:null,link:null,note:null,sprint:D.sprints.has(s)?s:'backlog',ord:Date.now(),created:today(),doneAt:null,...o},true);return id}
+$('add').onclick=()=>{V.q='';$('q').value='';openTask(newTask({}));$('tTitle').focus()};
+$('tDel').onclick=()=>{flushAll();const id=open,t={...D.tasks.get(id)};open=null;$('task').close();drop('tasks',id);toast(`ลบ “${t.title||'งาน'}” แล้ว`,'เลิกทำ',()=>save('tasks',id,t,true))};
+$('tDup').onclick=()=>{flushAll();const t=D.tasks.get(open);const id=newTask({...t,title:(t.title||'')+' (สำเนา)',status:'todo',doneAt:null,created:today(),ord:Date.now(),sample:null});openTask(id);toast('ทำสำเนาแล้ว')};
+
+/* ---------- add a person or project from any dropdown ---------- */
+function askNew(c,id,k){npCtx={c,id,k};$('npHead').textContent=c==='members'?'เพิ่มคนทำงาน':'เพิ่ม Project';$('npName').value='';$('np').showModal();$('npName').focus()}
+$('npForm').onsubmit=e=>{e.preventDefault();const v=$('npName').value.trim();if(!v||!npCtx)return;const{c,id,k}=npCtx,ex=liveList(c).find(x=>x.name.toLowerCase()===v.toLowerCase()),nid=ex?ex.id:uid();
+  if(!ex)save(c,nid,{name:v,ord:Date.now()},true);if(id&&D.tasks.has(id))setField(id,k,nid);$('np').close();toast(ex?`มี “${v}” อยู่แล้ว เลือกให้แล้ว`:`เพิ่ม “${v}” แล้ว`)};
+
+/* ---------- board: quick add, drag, keys ---------- */
+$('board').addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),v=i.value.trim(),k=e.target.closest('.col').dataset.s;if(!v)return;i.value='';const t=newTask({title:v,status:k,doneAt:k==='done'?today():null});if(!match(D.tasks.get(t)))toast('เพิ่มแล้ว แต่ตัวกรองซ่อนอยู่')});
+let drag=null;
+$('board').addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(!c||ro)return;drag=c.dataset.open;c.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag)});
+$('board').addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.drag,.over').forEach(x=>x.classList.remove('drag','over'))});
+$('board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(!drag||!c)return;e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+$('board').addEventListener('drop',e=>{const c=e.target.closest('.col');if(!drag||!c)return;e.preventDefault();const id=drag,k=c.dataset.s,cs=[...c.querySelectorAll('.card')].filter(x=>x.dataset.open!==id),i=cs.findIndex(x=>{const r=x.getBoundingClientRect();return e.clientY<r.top+r.height/2}),at=i<0?cs.length:i,o=x=>x&&(D.tasks.get(x.dataset.open)?.ord||0),a=o(cs[at-1]),b=o(cs[at]);
+  const ord=a!=null&&b!=null?(a+b)/2:a!=null?a+1000:b!=null?b-1000:Date.now(),t=D.tasks.get(id),p={ord};if(!t)return;if(stOf(t)!==k){p.status=k;p.doneAt=k==='done'?today():null}save('tasks',id,p)});
+$('board').addEventListener('keydown',e=>{const c=e.target.closest('.card');if(!c||!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();const t=D.tasks.get(c.dataset.open),i=ST.findIndex(s=>s[0]===stOf(t))+(e.key==='ArrowRight'?1:-1);
+  if(e.altKey&&!ro){if(ST[i]){const id=c.dataset.open;setField(id,'status',ST[i][0]);document.querySelector(`.card[data-open="${CSS.escape(id)}"]`)?.focus()}}else for(let j=i;ST[j];j+=e.key==='ArrowRight'?1:-1){const n=document.querySelector(`.col[data-s=${ST[j][0]}] .card`);if(n){n.focus();break}}});
+
+/* ---------- table ---------- */
+$('rows').addEventListener('change',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const id=el.closest('tr').dataset.id;
+  if(el.value===NEW){el.value=D.tasks.get(id)?.[k]||'';askNew(k==='who'?'members':'projects',id,k);return}setField(id,k,el.value)});
+$('rows').addEventListener('focusout',()=>setTimeout(render));
+
+/* ---------- toolbar + clicks ---------- */
+$('sprint').onchange=e=>{V.sprint=e.target.value;keep();e.target.blur();render()};
+$('q').oninput=e=>{V.q=e.target.value.trim();render()};
+const FD={who:['fWho','ทุกคน',()=>[...liveList('members').map(x=>[x.id,x.name]),['-','ยังไม่มีคนรับ']]],proj:['fProj','Project',()=>liveList('projects').map(x=>[x.id,x.name])],pri:['fPri','Priority',()=>['P1','P2','P3'].map(x=>[x,x])]};
+const fp=$('fpop'),fClose=()=>{if(fp.matches(':popover-open'))fp.hidePopover()};
+for(const k in FD)$(FD[k][0]).onclick=e=>{const b=e.currentTarget;if(fp.matches(':popover-open')&&fp.dataset.k===k){fClose();return}fClose();fp.dataset.k=k;const o=FD[k][2]();fp.innerHTML=o.map(([v,l])=>`<label class="radio"><input type="checkbox" value="${esc(v)}"${V[k].includes(v)?' checked':''}>${esc(l)}</label>`).join('')||'<p>ยังไม่มีตัวเลือก</p>';const r=b.getBoundingClientRect();fp.style.top=r.bottom+4+'px';fp.style.left=Math.max(8,Math.min(r.left,innerWidth-216))+'px';fp.showPopover()};
+fp.addEventListener('change',()=>{const k=fp.dataset.k;V[k]=[...fp.querySelectorAll('input:checked')].map(i=>i.value);keep();render()});
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#fpop,.ms'))fClose()});addEventListener('keydown',e=>{if(e.key==='Escape')fClose()});addEventListener('scroll',fClose,true);
+$('clear').onclick=()=>{V.q='';V.who=[];V.proj=[];V.pri=[];$('q').value='';keep();render()};
+addEventListener('hashchange',render);
+document.addEventListener('click',e=>{const c=e.target.closest('button');if(!c)return;const d=c.dataset;
+  if(d.open)openTask(d.open);
+  else if('close'in d)c.closest('dialog').close();
+  else if(d.sort){if(V.sort===d.sort){if(V.dir>0)V.dir=-1;else{V.sort='ord';V.dir=1}}else{V.sort=d.sort;V.dir=1}keep();render()}
+  else if(d.jump){if(view()!=='board'){location.hash='board';render()}const col=document.querySelector(`.col[data-s=${d.jump}]`);col.scrollIntoView({inline:'start',block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(d.who){V.who=[d.who];keep();location.hash='board';render()}
+  else if('new'in d)openSprint(null);else if('demo'in d)demo()});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('mousedown',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
+
+/* ---------- sprints ---------- */
+function openSprint(id){sprintEdit=id;const s=D.sprints.get(id),l=sprints()[0];let from=l?plus(l.to,1):today();if(!s)while(pd(from).getDay()%6===0)from=plus(from,1);
+  const m=l?.name.match(/^(.*?)(\d+)$/);$('sHead').textContent=s?'แก้ไข sprint':'Sprint ใหม่';$('sName').value=s?s.name:m?m[1]+(+m[2]+1):'Sprint 1';$('sGoal').value=s?.goal||'';
+  const len=l?Math.round((pd(l.to)-pd(l.from))/864e5):11;$('sFrom').value=s?s.from:from;$('sTo').value=s?s.to:plus(from,len);$('err').hidden=true;
+  const left=s?list('tasks').filter(t=>t.sprint===id&&t.status!=='done').length:0;$('sMove').hidden=!left;$('sDel').hidden=!s;$('sGo').textContent=`ย้าย ${left} งาน`;
+  const ds=sprints().filter(x=>x.id!==id);fill($('sDest'),[...ds.map(x=>[x.id,x.name]),['','Backlog']],ds.filter(x=>s&&x.from>s.from).at(-1)?.id||'');if(!$('spr').open)$('spr').showModal()}
+$('sNew').onclick=()=>openSprint(null);$('sEdit').onclick=()=>openSprint(current());
+$('sForm').onsubmit=e=>{e.preventDefault();const o={name:$('sName').value.trim(),goal:$('sGoal').value.trim(),from:$('sFrom').value,to:$('sTo').value},x=!o.name?'ใส่ชื่อ sprint':!o.from||!o.to?'เลือกวันเริ่มและวันจบ':o.to<o.from?'วันจบต้องไม่ก่อนวันเริ่ม':'';$('err').textContent=x;$('err').hidden=!x;if(x)return;
+  const id=sprintEdit||uid();if(!sprintEdit)V.sprint=id;save('sprints',id,o,!sprintEdit);keep();$('spr').close()};
+$('sGo').onclick=()=>{const id=sprintEdit,to=$('sDest').value||'backlog',mv=list('tasks').filter(t=>t.sprint===id&&t.status!=='done');mv.forEach(t=>save('tasks',t.id,{sprint:to}));$('spr').close();toast(`ย้าย ${mv.length} งานไป ${label(to)} แล้ว`,'เลิกทำ',()=>mv.forEach(t=>save('tasks',t.id,{sprint:id})))};
+$('sDel').onclick=()=>{const id=sprintEdit,s={...D.sprints.get(id)},mv=list('tasks').filter(t=>t.sprint===id);$('spr').close();mv.forEach(t=>save('tasks',t.id,{sprint:'backlog'}));drop('sprints',id);toast(`ลบ ${s.name} แล้ว งานย้ายไปอยู่ Backlog`,'เลิกทำ',()=>{save('sprints',id,s,true);mv.forEach(t=>save('tasks',t.id,{sprint:id}))})};
+
+/* ---------- team + projects ---------- */
+function drawSet(){for(const[c,b]of[['members','mMem'],['projects','mProj']])patch($(b),list(c).sort((a,b)=>!!a.hidden-!!b.hidden||(a.ord||0)-(b.ord||0)),x=>`<div class="man"><input class="f" data-c="${c}" maxlength="60" aria-label="ชื่อ" value="${esc(x.name)}"${ro||x.hidden?' disabled':''}><button class="b w" data-hide="${c}">${x.hidden?'นำกลับมา':'ซ่อน'}</button></div>`)}
+$('cfg').onclick=()=>{drawSet();$('set').showModal()};
+$('set').addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;const id=e.target.closest('.man').dataset.id,v=e.target.value.trim();if(v)save(c,id,{name:v});else e.target.value=name(c,id)});
+$('set').addEventListener('click',e=>{const b=e.target.closest('[data-hide]');if(b){const id=b.closest('.man').dataset.id,c=b.dataset.hide;save(c,id,{hidden:!D[c].get(id).hidden})}});
+$('set').addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),v=i.value.trim();if(v){save(e.target.dataset.add,uid(),{name:v,ord:Date.now()},true);i.value=''}});
+
+/* ---------- CSV ---------- */
+const CH=['Task','Status','Assignee','Priority','Story Points','Project','Sprint','Deliver Date','Done Date','Created','Link','Note','ID'];
+const rec=t=>[t.title,SN[stOf(t)],name('members',t.who),t.pri,t.pts,name('projects',t.proj),name('sprints',t.sprint)||'Backlog',t.due,t.doneAt,t.created,t.link,t.note,t.id];
+const cell=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const picked=()=>document.querySelector('[name=sc]:checked').value;
+async function build(){const k=picked();let rs;
+  if(k==='all'){const m=current()==='all'?live:await loadAll();rs=[...m].map(([id,o])=>({id,...o})).sort((a,b)=>(D.sprints.get(a.sprint)?.from||'9').localeCompare(D.sprints.get(b.sprint)?.from||'9')||byOrd(a,b))}
+  else rs=sorted(k==='view'?scoped().filter(match):scoped());
+  return{k,text:[CH,...rs.map(rec)].map(r=>r.map(cell).join(',')).join('\r\n')}}
+$('exp').onclick=()=>{const s=current(),a=scoped().length,f=scoped().filter(match).length,o=[];if(f!==a)o.push(['view','เฉพาะที่กรองอยู่',f+' งาน']);if(s!=='all')o.push(['sprint',label(s),a+' งาน']);o.push(['all','ทุก sprint และ Backlog',s==='all'?a+' งาน':'']);
+  $('scopes').innerHTML=o.map(([k,l,n],i)=>`<label class="radio"><input type="radio" name="sc" id="sc-${k}" value="${k}"${i?'':' checked'}>${esc(l)}<span>${esc(n)}</span></label>`).join('');$('cSave').hidden=!dl;$('csv').showModal()};
+$('cSave').onclick=async()=>{const b=$('cSave');b.disabled=true;
+  try{const{k,text}=await build(),nm=(k==='all'?'all-sprints':label(current())).replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').trim().replace(/ +/g,'-')||'tasks';
+    await dl.save({filename:`${nm}-${today()}.csv`,data:new Blob(['\ufeff'+text],{type:'text/csv'})});$('csv').close();toast('Export CSV แล้ว')}catch(x){if(x?.code!=='declined')toast('ดาวน์โหลดไม่สำเร็จ ลองใช้ปุ่มคัดลอกแทน')}b.disabled=false};
+async function copy(s,m){try{await navigator.clipboard.writeText(s);toast(m)}catch{toast('คัดลอกไม่ได้ เบราว์เซอร์ไม่อนุญาต')}}
+$('cCopy').onclick=async()=>{const b=$('cCopy');b.disabled=true;try{const{text}=await build();await copy(text,'คัดลอก CSV แล้ว');$('csv').close()}catch{toast('รวบรวมข้อมูลไม่สำเร็จ ลองอีกครั้ง')}b.disabled=false};
+$('cpy').onclick=()=>copy(updateText(),'คัดลอก Sprint Update แล้ว');
+addEventListener('claude:export',e=>{if(view()==='table')e.detail.setRows('#rows',list('tasks').sort(byOrd).map(t=>Object.fromEntries(rec(t).map((v,i)=>[CH[i],String(v??'')]))))});
+
+/* ---------- toast ---------- */
+let tt;function toast(m,a,f){const t=$('toast'),b=t.children[1];t.children[0].textContent=m;b.hidden=!a;b.textContent=a||'';b.onclick=()=>{t.hidePopover();f()};try{t.hidePopover()}catch{}const d=document.querySelector('dialog[open]');(d||document.body).append(t);t.showPopover();clearTimeout(tt);tt=setTimeout(()=>{if(t.matches(':popover-open'))t.hidePopover()},a?8000:4000)}
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))}));
+
+/* ---------- sample sprint, only when asked ---------- */
+function demo(){const m=liveList('members').map(x=>x.id),p=liveList('projects').map(x=>x.id),s=uid(),n=today(),from=plus(n,-((pd(n).getDay()+6)%7));V.sprint=s;keep();
+  save('sprints',s,{name:'Sprint ตัวอย่าง',goal:'ลองลากการ์ด แก้ในตาราง และ export ดู',from,to:plus(from,11),sample:true},true);
+  [['ตรวจ token สีที่ยังเป็นค่า hardcode','done','P2',3,0,-1],['Component Button ครบทุก state','done','P1',5,0,0],['เขียน guideline การใช้ Bottom Sheet','review','P2',3,1,1],['ปรับ spacing หน้า Dashboard','doing','P1',5,2,2],['Flow สมัครบริการ: error state','doing','P2',8,3,4],['รอ feedback เรื่อง wording จาก BU','waiting','P2',2,1,-1],['ภาพประกอบหน้า empty state','todo','P3',3,2,6],['เตรียมไฟล์ handoff ให้ Dev','todo','P1',5,null,7],['ตรวจ contrast ของ Dark mode','todo','P3',2,4,8]]
+  .forEach(([title,status,pri,pt,w,d],i)=>save('tasks',uid()+i,{title,status,pri,pts:pt,who:w==null?null:m[w%(m.length||1)]||null,proj:p[i%(p.length||1)]||null,due:plus(n,d),link:null,note:null,sprint:s,ord:Date.now()+i,created:n,doneAt:status==='done'?n:null,sample:true},true))}
+$('note').children[1].onclick=()=>{const t=list('tasks').filter(x=>x.sample),s=list('sprints').filter(x=>x.sample);t.forEach(x=>drop('tasks',x.id));s.forEach(x=>drop('sprints',x.id));toast(`ลบงานตัวอย่าง ${t.length} งานแล้ว`)};
+
+/* ---------- start ---------- */
+async function boot(state){
+  render();
+  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+  claude.use('user').then(async u=>{if(u&&await u.can('data.write')===false){ro=true;render()}}).catch(()=>{});
+  const slow=setTimeout(()=>{if(!ready&&!failed)$('empty').children[1].textContent='ใช้เวลานานกว่าปกติ ยังพยายามเชื่อมต่ออยู่';else{stale=true;render()}},10000);
+  db=await claude.use('db').catch(()=>null);
+  if(!db){clearTimeout(slow);failed='ต้องเข้าสู่ระบบก่อนจึงจะเห็นงานของทีม';render();return}
+  const fresh=new Set();
+  for(const c of COLS)db.collection(c).onSnapshot(q=>{raw[c]=new Map(q.docs.map(d=>[d.id,d.data()]));if(!q.metadata.fromCache)fresh.add(c);seen.add(c);
+    if(fresh.size===COLS.length){clearTimeout(slow);stale=false}
+    const was=ready;ready=ready||fresh.size===COLS.length||(seen.size===COLS.length&&raw.sprints.size>0);render();
+    if(!was&&ready&&state?.open){let n=0;const t=setInterval(()=>{if(D.tasks.has(state.open)){clearInterval(t);openTask(state.open)}else if(++n>25)clearInterval(t)},200)}},
+    ()=>{clearTimeout(slow);if(ready){stale=true}else failed='การเชื่อมต่อข้อมูลหลุด โหลดหน้านี้ใหม่อีกครั้ง';render()});
+}
+const hot=window.claude?.hot,FS=['sName','sGoal','sFrom','sTo','nMem','nProj','npName','q',...ST.map(s=>'q-'+s[0])];
+hot?.snapshot?.(()=>{flushAll();return{open,spr:$('spr').open?{id:sprintEdit}:null,f:FS.map(i=>[i,$(i).value])}});
+const start=s=>{if(s?.f)for(const[i,v]of s.f)if($(i))$(i).value=v;V.q=$('q').value.trim();boot(s).then(()=>{if(s?.spr){const go=()=>{if(!ready)return setTimeout(go,200);openSprint(s.spr.id);for(const[i,v]of s.f)if(/^s/.test(i))$(i).value=v};go()}})};
+if(!window.claude){derive();failed='หน้านี้ต้องเปิดใน Claude หรือใช้เวอร์ชันเว็บที่มี backend.js';render()}else if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>

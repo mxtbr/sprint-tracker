@@ -1,0 +1,140 @@
+/* Web backend for Sprint tracker: sign-in + data in Supabase.
+   It provides the same small API the page uses inside Claude (claude.use('db' | 'downloads' | 'user')). */
+(() => {
+  'use strict';
+  const C = window.APP_CONFIG || {}, L = window.supabase, doc = document;
+  const h = (t, a = {}, ...k) => {
+    const e = doc.createElement(t);
+    for (const [x, v] of Object.entries(a)) {
+      if (x === 'class') e.className = v;
+      else if (x.startsWith('on')) e.addEventListener(x.slice(2), v);
+      else e.setAttribute(x, v);
+    }
+    e.append(...k); return e;
+  };
+  const st = doc.createElement('style');
+  st.textContent = `claude-people,claude-comment,claude-share{display:none}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+#login .box{width:min(380px,100%);display:grid;gap:12px}
+#login h1{font-size:28px;line-height:1.3;margin:0}#login p{margin:0;color:var(--mut)}
+#login .b,#login .f{width:100%}#login .msg{color:var(--ink)}`;
+  doc.head.append(st);
+  const ui = h('div', { id: 'login' }); ui.hidden = true; doc.body.append(ui);
+  const view = (...k) => { ui.replaceChildren(h('div', { class: 'box' }, ...k)); ui.hidden = false; };
+  const fail = (title, msg, retry) => view(h('h1', {}, title), h('p', {}, msg), ...(retry ? [h('button', { class: 'b', type: 'button', onclick: () => location.reload() }, 'ลองใหม่')] : []));
+
+  /* ---- downloads ---- */
+  const downloads = { save: async ({ filename, data }) => {
+    const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+    const a = h('a', { href: u, download: filename }); doc.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000); return { status: 'saved' };
+  } };
+
+  let role = null, sb = null, readyFn; const ready = new Promise(r => { readyFn = r; });
+  window.claude = { use: async n => n === 'downloads' ? downloads
+    : n === 'user' ? (await ready, { can: async k => k === 'data.write' ? role !== 'viewer' : null })
+    : n === 'db' ? (await ready, db) : null };
+
+  if (!L || !C.url || !C.anonKey || /YOUR-/.test(C.url + C.anonKey)) {
+    fail('ยังไม่ได้ตั้งค่า', 'ใส่ url และ anonKey ของ Supabase ในไฟล์ config.js ก่อน'); return;
+  }
+  sb = L.createClient(C.url, C.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const back = location.origin + location.pathname;
+
+  /* ---- sign-in screens ---- */
+  function loginScreen() {
+    const email = h('input', { class: 'f', type: 'email', placeholder: 'อีเมลของคุณ', autocomplete: 'email', 'aria-label': 'อีเมล' });
+    const note = h('p', { class: 'msg', role: 'status' });
+    const go = h('button', { class: 'b p', type: 'submit' }, 'ส่งลิงก์เข้าสู่ระบบ');
+    const form = h('form', { style: 'display:grid;gap:12px', onsubmit: async e => {
+      e.preventDefault(); const v = email.value.trim(); if (!v) return; go.disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: back } });
+      go.disabled = false; note.textContent = error ? 'ส่งลิงก์ไม่สำเร็จ: ' + error.message : 'ส่งลิงก์ไปที่ ' + v + ' แล้ว เปิดอีเมลแล้วกดลิงก์เพื่อเข้าใช้งาน';
+    } }, email, go);
+    const names = { google: 'Google', azure: 'Microsoft' };
+    const prov = (C.providers || []).map(p => h('button', { class: 'b', type: 'button',
+      onclick: () => sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: back } }) }, 'เข้าสู่ระบบด้วย ' + (names[p] || p)));
+    view(h('h1', {}, 'Sprint tracker'), h('p', {}, 'เข้าสู่ระบบเพื่อดูงานของทีม'), ...prov, form, note);
+  }
+  function noAccess(mail) {
+    view(h('h1', {}, 'ยังไม่มีสิทธิ์ใช้งาน'), h('p', {}, 'บัญชี ' + mail + ' ยังไม่อยู่ในรายชื่อทีม ขอให้ผู้ดูแลเพิ่มอีเมลนี้'),
+      h('button', { class: 'b', type: 'button', onclick: () => sb.auth.signOut() }, 'ออกจากระบบ'));
+  }
+  function logoutButton(mail) {
+    const hd = doc.querySelector('header'); if (!hd || doc.getElementById('logout')) return;
+    const b = h('button', { class: 'b', id: 'logout', type: 'button', title: mail, onclick: () => sb.auth.signOut() }, 'ออกจากระบบ');
+    hd.insertBefore(b, doc.getElementById('cfg'));
+  }
+
+  let checking = false;
+  async function check() {
+    if (checking) return; checking = true;
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) { loginScreen(); return; }
+      const { data, error } = await sb.rpc('my_role');
+      if (error) { fail('เชื่อมต่อไม่ได้', error.message, true); return; }
+      if (!data) { noAccess(session.user.email); return; }
+      role = data; ui.hidden = true; logoutButton(session.user.email); readyFn();
+    } finally { checking = false; }
+  }
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); else if (ev === 'SIGNED_IN' && !role) setTimeout(check); });
+  check();
+
+  /* ---- database ---- */
+  const err = (code, message) => Object.assign(new Error(message), { code, message });
+  const map = e => {
+    const m = String(e?.message || ''), c = String(e?.code || '');
+    if (c === '42501' || /row-level security/i.test(m)) return err('invalid_argument', m);
+    if (/PGRST30[1-3]|JWT/i.test(c + m)) { sb.auth.signOut(); return err('revoked', m); }
+    return err('unavailable', m);
+  };
+  const T = 'docs', subs = new Set();
+  async function rows(col, filters, lim) {
+    let q = sb.from(T).select('id,data').eq('col', col);
+    for (const [f, v] of filters) q = q.eq('data->>' + f, v);
+    const { data, error } = await q.limit(lim); if (error) throw map(error); return data;
+  }
+  const snap = r => { const meta = { fromCache: false, hasPendingWrites: false }; const docs = r.map(x => ({ id: x.id, exists: true, data: () => x.data, metadata: meta })); return { docs, size: docs.length, empty: !docs.length, metadata: meta }; };
+  const docRef = path => {
+    const [c, id, ...rest] = path.split('/');
+    if (!c || !id || rest.length) throw new TypeError('bad path ' + path);
+    return {
+      id, path,
+      async set(data) { const { error } = await sb.from(T).upsert({ col: c, id, data, updated_at: new Date().toISOString() }, { onConflict: 'col,id' }); if (error) throw map(error); },
+      async update(patch) { const { data, error } = await sb.rpc('merge_doc', { p_col: c, p_id: id, p_patch: patch }); if (error) throw map(error); if (data === false) throw err('invalid_argument', 'document does not exist'); },
+      async delete() { const { error } = await sb.from(T).delete().eq('col', c).eq('id', id); if (error) throw map(error); },
+    };
+  };
+  const query = (col, filters = [], lim = 1000) => ({
+    where(f, op, v) { if (op !== '==') throw new TypeError('only == is supported'); return query(col, [...filters, [f, v]], lim); },
+    limit(n) { return query(col, filters, n); },
+    async get() { return snap(await rows(col, filters, lim)); },
+    onSnapshot(next, error) {
+      let alive = true, busy = false, again = false, last = null, timer = 0;
+      const sub = { col, run() { clearTimeout(timer); timer = setTimeout(go, 120); } };
+      async function go() {
+        if (!alive) return; if (busy) { again = true; return; } busy = true;
+        try {
+          const r = await rows(col, filters, lim), j = JSON.stringify(r);
+          if (alive && j !== last) { last = j; next(snap(r)); }
+        } catch (e) {
+          if (alive && e.code === 'revoked') { error?.(e); }
+          else if (alive && last === null) setTimeout(() => alive && go(), 5000);
+        } finally { busy = false; if (again) { again = false; go(); } }
+      }
+      subs.add(sub); go();
+      return () => { alive = false; clearTimeout(timer); subs.delete(sub); };
+    },
+  });
+  const db = { doc: docRef, collection: c => Object.assign(query(c), { doc: id => docRef(c + '/' + id) }) };
+
+  /* live updates, with a slow poll as a safety net */
+  try {
+    sb.channel('docs-changes').on('postgres_changes', { event: '*', schema: 'public', table: T }, p => {
+      const c = p.new?.col || p.old?.col; subs.forEach(s => { if (!c || s.col === c) s.run(); });
+    }).subscribe();
+  } catch { /* polling still works */ }
+  setInterval(() => { if (!doc.hidden) subs.forEach(s => s.run()); }, 30000);
+  doc.addEventListener('visibilitychange', () => { if (!doc.hidden) subs.forEach(s => s.run()); });
+})();
