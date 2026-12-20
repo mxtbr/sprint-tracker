@@ -23,6 +23,7 @@
   const view = (...k) => { ui.replaceChildren(h('div', { class: 'box' }, ...k)); ui.hidden = false; };
   const fail = (title, msg, retry) => view(h('h1', {}, title), h('p', {}, msg), ...(retry ? [h('button', { class: 'b', type: 'button', onclick: () => location.reload() }, 'ลองใหม่')] : []));
 
+  const err = (code, message) => Object.assign(new Error(message), { code, message });
   /* ---- downloads ---- */
   const downloads = { save: async ({ filename, data }) => {
     const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
@@ -34,6 +35,31 @@
   window.claude = { use: async n => n === 'downloads' ? downloads
     : n === 'user' ? (await ready, { can: async k => k === 'data.write' ? role !== 'viewer' : null })
     : n === 'db' ? (await ready, db) : null };
+
+  /* ---- demo mode (?demo): no sign-in, data only in this browser, nothing sent to Supabase ---- */
+  function demoMode() {
+    const KEY = 'st.demo.docs'; let store = {};
+    try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { store = {}; }
+    const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* memory only */ } };
+    const subs = new Set(), notify = () => subs.forEach(f => f());
+    const rowsOf = (col, filters) => Object.entries(store).filter(([k, v]) => k.startsWith(col + '/') && filters.every(([f, x]) => String(v[f]) === x))
+      .map(([k, v]) => ({ id: k.slice(col.length + 1), data: v }));
+    const snap = r => { const meta = { fromCache: false, hasPendingWrites: false }; const docs = r.map(x => ({ id: x.id, exists: true, data: () => x.data, metadata: meta })); return { docs, size: docs.length, empty: !docs.length, metadata: meta }; };
+    const ref = path => ({ id: path.split('/')[1], path,
+      async set(d) { store[path] = JSON.parse(JSON.stringify(d)); persist(); notify(); },
+      async update(p) { if (!store[path]) throw err('invalid_argument', 'document does not exist'); store[path] = { ...store[path], ...JSON.parse(JSON.stringify(p)) }; persist(); notify(); },
+      async delete() { delete store[path]; persist(); notify(); } });
+    const q = (col, filters = [], lim = 1000) => ({
+      where(f, op, v) { return q(col, [...filters, [f, String(v)]], lim); }, limit(n) { return q(col, filters, n); },
+      async get() { return snap(rowsOf(col, filters).slice(0, lim)); },
+      onSnapshot(next) { const f = () => next(snap(rowsOf(col, filters).slice(0, lim))); subs.add(f); setTimeout(f); return () => subs.delete(f); } });
+    const ddb = { doc: ref, collection: c => Object.assign(q(c), { doc: id => ref(c + '/' + id) }) };
+    window.claude = { use: async n => n === 'downloads' ? downloads : n === 'user' ? { can: async () => true } : n === 'db' ? ddb : null };
+    const bar = h('div', { style: 'position:fixed;left:12px;bottom:12px;z-index:40;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:13px;box-shadow:0 5px 10px #0f0f0f1a,0 15px 40px #0f0f0f33;max-width:calc(100vw - 24px)' },
+      'โหมดทดลอง · ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น ไม่บันทึกที่ Supabase ', h('a', { href: location.pathname, style: 'color:var(--ring);font-weight:600' }, 'ออก'));
+    doc.body.append(bar); readyFn();
+  }
+  if (/[?&]demo(=|&|$)/.test(location.search)) { demoMode(); return; }
 
   if (!L || !C.url || !C.anonKey || /YOUR-/.test(C.url + C.anonKey)) {
     fail('ยังไม่ได้ตั้งค่า', 'ใส่ url และ anonKey ของ Supabase ในไฟล์ config.js ก่อน'); return;
@@ -82,8 +108,7 @@
   check();
 
   /* ---- database ---- */
-  const err = (code, message) => Object.assign(new Error(message), { code, message });
-  const map = e => {
+    const map = e => {
     const m = String(e?.message || ''), c = String(e?.code || '');
     if (c === '42501' || /row-level security/i.test(m)) return err('invalid_argument', m);
     if (/PGRST30[1-3]|JWT/i.test(c + m)) { sb.auth.signOut(); return err('revoked', m); }
