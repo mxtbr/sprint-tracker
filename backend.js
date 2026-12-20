@@ -31,6 +31,7 @@
     setTimeout(() => URL.revokeObjectURL(u), 4000); return { status: 'saved' };
   } };
 
+  const TEST = /[?&]test(=|&|$)/.test(location.search), T = TEST ? 'docs_test' : 'docs', MERGE = TEST ? 'merge_doc_test' : 'merge_doc';
   let role = null, sb = null, readyFn; const ready = new Promise(r => { readyFn = r; });
   window.claude = { use: async n => n === 'downloads' ? downloads
     : n === 'user' ? (await ready, { can: async k => k === 'data.write' ? role !== 'viewer' : null })
@@ -119,6 +120,12 @@
 
   let checking = false;
   async function check() {
+    if (TEST) {
+      role = 'editor'; ui.hidden = true; readyFn();
+      doc.body.append(h('div', { style: 'position:fixed;left:12px;bottom:12px;z-index:40;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:13px;box-shadow:0 5px 10px #0f0f0f1a,0 15px 40px #0f0f0f33;max-width:calc(100vw - 24px)' },
+        'โหมดทดสอบ · ไม่ต้องล็อกอิน เก็บที่ Supabase ตารางทดสอบ ใครมีลิงก์ก็เห็นได้ ห้ามใส่งานจริง ', h('a', { href: location.pathname, style: 'color:var(--ring);font-weight:600' }, 'ออก')));
+      return;
+    }
     if (checking) return; checking = true;
     try {
       const { data: { session } } = await sb.auth.getSession();
@@ -139,7 +146,7 @@
     if (/PGRST30[1-3]|JWT/i.test(c + m)) { sb.auth.signOut(); return err('revoked', m); }
     return err('unavailable', m);
   };
-  const T = 'docs', subs = new Set();
+  const subs = new Set();
   async function rows(col, filters, lim) {
     let q = sb.from(T).select('id,data').eq('col', col);
     for (const [f, v] of filters) q = q.eq('data->>' + f, v);
@@ -152,7 +159,7 @@
     return {
       id, path,
       async set(data) { const { error } = await sb.from(T).upsert({ col: c, id, data, updated_at: new Date().toISOString() }, { onConflict: 'col,id' }); if (error) throw map(error); },
-      async update(patch) { const { data, error } = await sb.rpc('merge_doc', { p_col: c, p_id: id, p_patch: patch }); if (error) throw map(error); if (data === false) throw err('invalid_argument', 'document does not exist'); },
+      async update(patch) { const { data, error } = await sb.rpc(MERGE, { p_col: c, p_id: id, p_patch: patch }); if (error) throw map(error); if (data === false) throw err('invalid_argument', 'document does not exist'); },
       async delete() { const { error } = await sb.from(T).delete().eq('col', c).eq('id', id); if (error) throw map(error); },
     };
   };
