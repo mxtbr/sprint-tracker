@@ -68,19 +68,43 @@
   const back = location.origin + location.pathname;
 
   /* ---- sign-in screens ---- */
+  let recovering = false;
   function loginScreen() {
-    const email = h('input', { class: 'f', type: 'email', placeholder: 'อีเมลของคุณ', autocomplete: 'email', 'aria-label': 'อีเมล' });
+    const email = h('input', { class: 'f', type: 'email', placeholder: 'อีเมลของคุณ', autocomplete: 'username', 'aria-label': 'อีเมล' });
+    const pw = h('input', { class: 'f', type: 'password', placeholder: 'รหัสผ่าน', autocomplete: 'current-password', 'aria-label': 'รหัสผ่าน' });
     const note = h('p', { class: 'msg', role: 'status' });
-    const go = h('button', { class: 'b p', type: 'submit' }, 'ส่งลิงก์เข้าสู่ระบบ');
+    const go = h('button', { class: 'b p', type: 'submit' }, 'เข้าสู่ระบบ');
     const form = h('form', { style: 'display:grid;gap:12px', onsubmit: async e => {
-      e.preventDefault(); const v = email.value.trim(); if (!v) return; go.disabled = true;
+      e.preventDefault(); const v = email.value.trim(); if (!v || !pw.value) { note.textContent = 'กรอกอีเมลและรหัสผ่าน'; return; } go.disabled = true;
+      const { error } = await sb.auth.signInWithPassword({ email: v, password: pw.value });
+      go.disabled = false; if (error) note.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'; else check();
+    } }, email, pw, go);
+    const link = h('button', { class: 'b', type: 'button', onclick: async () => {
+      const v = email.value.trim(); if (!v) { note.textContent = 'กรอกอีเมลก่อน แล้วกดปุ่มนี้'; return; } link.disabled = true;
       const { error } = await sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: back } });
-      go.disabled = false; note.textContent = error ? 'ส่งลิงก์ไม่สำเร็จ: ' + error.message : 'ส่งลิงก์ไปที่ ' + v + ' แล้ว เปิดอีเมลแล้วกดลิงก์เพื่อเข้าใช้งาน';
-    } }, email, go);
+      link.disabled = false; note.textContent = error ? 'ส่งลิงก์ไม่สำเร็จ: ' + error.message : 'ส่งลิงก์ไปที่ ' + v + ' แล้ว เปิดอีเมลแล้วกดลิงก์ จากนั้นกด "ตั้งรหัสผ่าน" มุมขวาบนเพื่อใช้รหัสผ่านครั้งต่อไป';
+    } }, 'ครั้งแรก หรือลืมรหัสผ่าน: ส่งลิงก์ทางอีเมล');
     const names = { google: 'Google', azure: 'Microsoft' };
     const prov = (C.providers || []).map(p => h('button', { class: 'b', type: 'button',
       onclick: () => sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: back } }) }, 'เข้าสู่ระบบด้วย ' + (names[p] || p)));
-    view(h('h1', {}, 'Sprint tracker'), h('p', {}, 'เข้าสู่ระบบเพื่อดูงานของทีม'), ...prov, form, note);
+    view(h('h1', {}, 'Sprint tracker'), h('p', {}, 'เข้าสู่ระบบเพื่อดูงานของทีม'), ...prov, form, link, note);
+  }
+  function passwordScreen(first) {
+    const a = h('input', { class: 'f', type: 'password', placeholder: 'รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)', autocomplete: 'new-password', 'aria-label': 'รหัสผ่านใหม่' });
+    const b = h('input', { class: 'f', type: 'password', placeholder: 'ยืนยันรหัสผ่านใหม่', autocomplete: 'new-password', 'aria-label': 'ยืนยันรหัสผ่านใหม่' });
+    const note = h('p', { class: 'msg', role: 'status' });
+    const go = h('button', { class: 'b p', type: 'submit' }, 'บันทึกรหัสผ่าน');
+    const done = () => { recovering = false; ui.hidden = true; };
+    const form = h('form', { style: 'display:grid;gap:12px', onsubmit: async e => {
+      e.preventDefault();
+      if (a.value.length < 8) { note.textContent = 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัว'; return; }
+      if (a.value !== b.value) { note.textContent = 'รหัสผ่านสองช่องไม่ตรงกัน'; return; }
+      go.disabled = true; const { error } = await sb.auth.updateUser({ password: a.value }); go.disabled = false;
+      if (error) { note.textContent = 'บันทึกไม่สำเร็จ: ' + error.message; return; }
+      note.textContent = 'บันทึกรหัสผ่านแล้ว ครั้งต่อไปเข้าสู่ระบบด้วยอีเมลและรหัสผ่านนี้ได้เลย'; setTimeout(done, 1500);
+    } }, a, b, go);
+    view(h('h1', {}, 'ตั้งรหัสผ่าน'), h('p', {}, 'ใช้เข้าสู่ระบบครั้งต่อไปแทนการรอลิงก์ทางอีเมล'), form,
+      ...(first ? [] : [h('button', { class: 'b', type: 'button', onclick: done }, 'ยกเลิก')]), note);
   }
   function noAccess(mail) {
     view(h('h1', {}, 'ยังไม่มีสิทธิ์ใช้งาน'), h('p', {}, 'บัญชี ' + mail + ' ยังไม่อยู่ในรายชื่อทีม ขอให้ผู้ดูแลเพิ่มอีเมลนี้'),
@@ -89,7 +113,8 @@
   function logoutButton(mail) {
     const hd = doc.querySelector('header'); if (!hd || doc.getElementById('logout')) return;
     const b = h('button', { class: 'b', id: 'logout', type: 'button', title: mail, onclick: () => sb.auth.signOut() }, 'ออกจากระบบ');
-    hd.insertBefore(b, doc.getElementById('cfg'));
+    const pwb = h('button', { class: 'b', id: 'setpw', type: 'button', onclick: () => passwordScreen(false) }, 'ตั้งรหัสผ่าน');
+    hd.insertBefore(pwb, doc.getElementById('cfg')); hd.insertBefore(b, doc.getElementById('cfg'));
   }
 
   let checking = false;
@@ -101,10 +126,10 @@
       const { data, error } = await sb.rpc('my_role');
       if (error) { fail('เชื่อมต่อไม่ได้', error.message, true); return; }
       if (!data) { noAccess(session.user.email); return; }
-      role = data; ui.hidden = true; logoutButton(session.user.email); readyFn();
+      role = data; if (!recovering) ui.hidden = true; logoutButton(session.user.email); readyFn();
     } finally { checking = false; }
   }
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); else if (ev === 'SIGNED_IN' && !role) setTimeout(check); });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; passwordScreen(true); } else if (ev === 'SIGNED_OUT') location.reload(); else if (ev === 'SIGNED_IN' && !role) setTimeout(check); });
   check();
 
   /* ---- database ---- */
